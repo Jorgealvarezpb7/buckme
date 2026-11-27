@@ -1,4 +1,7 @@
-use std::{collections::HashMap, ops::SubAssign};
+use std::{
+    collections::HashMap,
+    ops::{AddAssign, SubAssign},
+};
 
 struct Ledger {
     accounts: HashMap<i32, f64>,
@@ -29,6 +32,34 @@ impl Ledger {
         acc_balance.sub_assign(amount);
         Ok(())
     }
+
+    fn transfer(&mut self, account: (i32, i32), amount: f64) -> Result<(), String> {
+        let (from_acc, to_acc) = account;
+
+        if self.accounts.get(&to_acc).is_none() {
+            return Err(String::from("The account doesn't exists"));
+        };
+
+        {
+            let Some(from_acc_bal) = self.accounts.get_mut(&from_acc) else {
+                return Err(String::from("The account doesn't exists"));
+            };
+
+            if *from_acc_bal < amount {
+                return Err(String::from("Insufficient funds"));
+            }
+
+            from_acc_bal.sub_assign(amount);
+        }
+
+        let to_acc_bal = self.accounts.get_mut(&to_acc).expect(
+            "This should never fail because the existance of the account was tested earlier",
+        );
+
+        to_acc_bal.add_assign(amount);
+
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -52,5 +83,16 @@ mod tests {
 
         assert!(withdraw_result.is_ok());
         assert_eq!(my_ledger.accounts.get(&2), Some(&50.01));
+    }
+
+    #[test]
+    fn succesfully_transfer_from_an_account() {
+        let mut my_ledger = Ledger::new();
+        my_ledger.deposit(3, 250.).unwrap();
+        my_ledger.deposit(4, 0.).unwrap();
+        my_ledger.transfer((3, 4), 125.).unwrap();
+
+        assert_eq!(my_ledger.accounts.get(&3), Some(&125.));
+        assert_eq!(my_ledger.accounts.get(&4), Some(&125.));
     }
 }
