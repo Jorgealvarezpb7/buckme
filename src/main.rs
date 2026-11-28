@@ -1,11 +1,26 @@
 use std::env::{Args, args};
+
+use crate::ledger::Ledger;
 mod ledger;
 
 fn main() {
     let mut args = args();
     let args_vec = parse_args(&mut args);
     let action = Action::from_args(args_vec);
-    println!("{:?}", action);
+    let mut ledger = Ledger::new();
+    match action {
+        Action::Deposit { account, amount } => ledger.deposit(account, amount),
+        Action::Withdraw { account, amount } => ledger.withdraw(account, amount),
+        Action::Transfer {
+            from_account,
+            to_account,
+            amount,
+        } => ledger.transfer((from_account, to_account), amount),
+        Action::Unknown => todo!(),
+    }
+    .unwrap();
+
+    println!("{:#?}", ledger);
 }
 
 fn parse_args(args: &mut Args) -> Vec<String> {

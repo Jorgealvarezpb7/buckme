@@ -3,18 +3,19 @@ use std::{
     ops::{AddAssign, SubAssign},
 };
 
-struct Ledger {
+#[derive(Debug)]
+pub struct Ledger {
     accounts: HashMap<i32, f64>,
 }
 
 impl Ledger {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             accounts: HashMap::new(),
         }
     }
 
-    fn deposit(&mut self, account: i32, amount: f64) -> Result<(), String> {
+    pub fn deposit(&mut self, account: i32, amount: f64) -> Result<(), String> {
         self.accounts
             .entry(account)
             .and_modify(|acc| *acc += amount)
@@ -22,7 +23,7 @@ impl Ledger {
         Ok(())
     }
 
-    fn withdraw(&mut self, account: i32, amount: f64) -> Result<(), String> {
+    pub fn withdraw(&mut self, account: i32, amount: f64) -> Result<(), String> {
         let Some(acc_balance) = self.accounts.get_mut(&account) else {
             return Err(String::from("The account doesn't exists"));
         };
@@ -33,7 +34,7 @@ impl Ledger {
         Ok(())
     }
 
-    fn transfer(&mut self, account: (i32, i32), amount: f64) -> Result<(), String> {
+    pub fn transfer(&mut self, account: (i32, i32), amount: f64) -> Result<(), String> {
         let (from_acc, to_acc) = account;
 
         if self.accounts.get(&to_acc).is_none() {
