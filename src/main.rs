@@ -18,18 +18,46 @@ fn parse_args(args: &mut Args) -> Vec<String> {
 
 #[derive(Debug)]
 enum Action {
-    Deposit,
-    Withdraw,
-    Transfer,
+    Deposit {
+        account: i32,
+        amount: f64,
+    },
+    Withdraw {
+        account: i32,
+        amount: f64,
+    },
+    Transfer {
+        from_account: i32,
+        to_account: i32,
+        amount: f64,
+    },
     Unknown,
 }
 
 impl Action {
     fn from_args(a: Vec<String>) -> Self {
+        dbg!(&a);
         match a.get(1).map(|s| s.as_str()) {
-            Some("deposit") | Some("d") => Self::Deposit,
-            Some("withdraw") | Some("w") => Self::Withdraw,
-            Some("transfer") | Some("t") => Self::Transfer,
+            Some("deposit") | Some("d") => {
+                let account: i32 = a.get(2).expect("The account is required").parse().unwrap();
+                let amount: f64 = a.get(3).expect("The amount is required").parse().unwrap();
+                Self::Deposit { account, amount }
+            }
+            Some("withdraw") | Some("w") => {
+                let account: i32 = a.get(2).expect("The account is required").parse().unwrap();
+                let amount: f64 = a.get(3).expect("The amount is required").parse().unwrap();
+                Self::Withdraw { account, amount }
+            }
+            Some("transfer") | Some("t") => {
+                let from_account: i32 = a.get(2).expect("The account is required").parse().unwrap();
+                let to_account: i32 = a.get(3).expect("The account is required").parse().unwrap();
+                let amount: f64 = a.get(4).expect("The amount is required").parse().unwrap();
+                Self::Transfer {
+                    from_account,
+                    to_account,
+                    amount,
+                }
+            }
             _ => Self::Unknown,
         }
     }
