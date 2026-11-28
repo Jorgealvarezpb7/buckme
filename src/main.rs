@@ -1,9 +1,12 @@
 use std::env::{Args, args};
 
-use crate::ledger::Ledger;
+use crate::{ledger::Ledger, store::Store};
+mod store;
 mod ledger;
 
 fn main() {
+    let store = Store::new().unwrap();
+    dbg!(&store);
     let mut args = args();
     let args_vec = parse_args(&mut args);
     let action = Action::from_args(args_vec);
