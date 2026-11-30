@@ -3,16 +3,18 @@ use std::{
     ops::{AddAssign, SubAssign},
 };
 
+use crate::store::Store;
+
 #[derive(Debug)]
 pub struct Ledger {
-    accounts: HashMap<i32, f64>,
+    store: Store,
 }
 
 impl Ledger {
-    pub fn new() -> Self {
-        Self {
-            accounts: HashMap::new(),
-        }
+    pub fn new() -> Result<Self, String> {
+        Ok(Self {
+            store: Store::new()?,
+        })
     }
 
     pub fn deposit(&mut self, account: i32, amount: f64) -> Result<(), String> {
