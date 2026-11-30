@@ -21,14 +21,14 @@ impl Store {
         Ok(Self { accounts: db })
     }
 
-    pub fn get_account_balace(&self, acc_id: i32) -> Option<f64> {
+    pub fn get_account_balance(&self, acc_id: i32) -> Option<f64> {
         let Some(acc_balance) = self.accounts.get(&acc_id) else {
             return None;
         };
         Some(*acc_balance)
     }
 
-    pub fn set_account_balace(mut self, acc_id: i32, amount: f64) -> Result<(), String> {
+    pub fn set_account_balace(&mut self, acc_id: i32, amount: f64) -> Result<(), String> {
         let Some(acc_balance) = self.accounts.get_mut(&acc_id) else {
             return Err(String::from("The account doesn't exists"));
         };
@@ -37,7 +37,7 @@ impl Store {
     }
 
     pub fn create_account(&mut self, acc_id: i32) -> Result<(), String> {
-        if self.get_account_balace(acc_id).is_none() {
+        if self.get_account_balance(acc_id).is_none() {
             self.accounts.insert(acc_id, 0.);
 
             return Ok(());
