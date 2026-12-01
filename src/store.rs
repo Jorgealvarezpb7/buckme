@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::fs::read_to_string;
+use std::fs::{read_to_string, write};
 
 #[derive(Debug)]
 pub struct Store {
@@ -21,6 +21,13 @@ impl Store {
         Ok(Self { accounts: db })
     }
 
+    fn save(&self)->Result<(), String> {
+        let accs: Vec<String> = self.accounts.iter().map(|(acc, balance)| format!("{acc};{balance}")).collect();
+        let content = accs.join("\n");
+        write("store.txt", content).map_err(|err| err.to_string())?;
+        Ok(())
+    }
+
     pub fn get_account_balance(&self, acc_id: i32) -> Option<f64> {
         let Some(acc_balance) = self.accounts.get(&acc_id) else {
             return None;
@@ -33,13 +40,14 @@ impl Store {
             return Err(String::from("The account doesn't exists"));
         };
         *acc_balance = amount;
+        self.save()?;
         Ok(())
     }
 
     pub fn create_account(&mut self, acc_id: i32) -> Result<(), String> {
         if self.get_account_balance(acc_id).is_none() {
             self.accounts.insert(acc_id, 0.);
-
+            self.save()?;
             return Ok(());
         }
         return Err(String::from("The account already exists"))
