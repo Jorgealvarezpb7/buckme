@@ -4,7 +4,8 @@ use crate::ledger::Ledger;
 mod ledger;
 mod store;
 
-fn main() {
+#[tokio::main]
+async fn main() {
     let mut args = args();
     let args_vec = parse_args(&mut args);
     let action = Action::from_args(args_vec);
