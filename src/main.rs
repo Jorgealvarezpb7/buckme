@@ -1,15 +1,19 @@
 use axum::{Router, extract::Path, routing::get};
+use topcoat::router::{RouterBuilderDiscoverExt, module_router, tower::TowerService};
 
 use crate::ledger::Ledger;
 mod ledger;
 mod store;
+mod routes;
 
 #[tokio::main]
 async fn main() {
+    let topcoat_router = module_router!().discover().build();
     let app = Router::new()
         .route("/d/{acc_id}/{amount}", get(deposit))
         .route("/w/{acc_id}/{amount}", get(withdraw))
-        .route("/t/{to_acc}/{from_acc}/{amount}", get(transfer));
+        .route("/t/{to_acc}/{from_acc}/{amount}", get(transfer))
+        .fallback_service(TowerService::new(topcoat_router));
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     axum::serve(listener, app).await.unwrap();
