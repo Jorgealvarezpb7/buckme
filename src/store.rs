@@ -21,8 +21,12 @@ impl Store {
         Ok(Self { accounts: db })
     }
 
-    fn save(&self)->Result<(), String> {
-        let accs: Vec<String> = self.accounts.iter().map(|(acc, balance)| format!("{acc};{balance}")).collect();
+    fn save(&self) -> Result<(), String> {
+        let accs: Vec<String> = self
+            .accounts
+            .iter()
+            .map(|(acc, balance)| format!("{acc};{balance}"))
+            .collect();
         let content = accs.join("\n");
         write("store.txt", content).map_err(|err| err.to_string())?;
         Ok(())
@@ -50,6 +54,6 @@ impl Store {
             self.save()?;
             return Ok(());
         }
-        return Err(String::from("The account already exists"))
+        return Err(String::from("The account already exists"));
     }
 }

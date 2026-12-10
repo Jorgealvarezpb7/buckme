@@ -1,4 +1,9 @@
-use topcoat::{Result, context::Cx, router::page, view::{View, component, view}};
+use topcoat::{
+    Result,
+    context::Cx,
+    router::page,
+    view::{View, component, view},
+};
 
 #[page("/")]
 async fn home(cx: &Cx) -> Result<impl View> {

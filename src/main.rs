@@ -2,9 +2,10 @@ use axum::{Router, extract::Path, routing::get};
 use topcoat::router::{RouterBuilderDiscoverExt, module_router, tower::TowerService};
 
 use crate::ledger::Ledger;
+mod domain;
 mod ledger;
-mod store;
 mod routes;
+mod store;
 
 #[tokio::main]
 async fn main() {
