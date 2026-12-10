@@ -1,7 +1,7 @@
 use axum::{Router, extract::Path, routing::get};
 use topcoat::router::{RouterBuilderDiscoverExt, module_router, tower::TowerService};
 
-use crate::ledger::Ledger;
+use crate::{domain::service::Service, ledger::Ledger};
 mod domain;
 mod ledger;
 mod routes;
@@ -9,6 +9,7 @@ mod store;
 
 #[tokio::main]
 async fn main() {
+    let service = Service::new();
     let topcoat_router = module_router!().discover().build();
     let app = Router::new()
         .route("/d/{acc_id}/{amount}", get(deposit))

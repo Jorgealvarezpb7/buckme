@@ -1,10 +1,20 @@
 use ulid::Ulid;
 
-use crate::domain::model::{Account, User};
+use crate::domain::{
+    model::{Account, User},
+    repository::Repository,
+};
 
-struct Service {}
+pub struct Service {
+    repo: Repository,
+}
 
 impl Service {
+    pub fn new() -> Result<Self, String> {
+        let repo = Repository::new()?;
+        Ok(Self { repo })
+    }
+
     fn login(&self, name: String) -> Result<Option<User>, String> {
         todo!()
     }

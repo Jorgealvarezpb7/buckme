@@ -1,2 +1,3 @@
 mod model;
-mod service;
+mod repository;
+pub mod service;
