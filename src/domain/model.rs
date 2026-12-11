@@ -2,9 +2,9 @@ use ulid::Ulid;
 
 #[derive(Clone, Debug)]
 pub struct User {
-    id: Ulid,
-    name: String,
-    accounts: Vec<Account>,
+    pub id: Ulid,
+    pub name: String,
+    // accounts: Vec<Account>,
 }
 
 #[derive(Clone, Debug)]

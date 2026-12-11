@@ -15,8 +15,8 @@ impl Service {
         Ok(Self { repo })
     }
 
-    fn login(&self, name: String) -> Result<Option<User>, String> {
-        todo!()
+    pub fn login(&self, name: &str) -> Result<Option<User>, String> {
+        self.repo.find_user_by_name(name)
     }
 
     fn get_user_accounts(&self, id: Ulid) -> Vec<Account> {

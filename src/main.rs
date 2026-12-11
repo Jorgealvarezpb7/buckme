@@ -1,7 +1,9 @@
+use std::sync::Arc;
+
 use axum::{Router, extract::Path, routing::get};
 use topcoat::router::{RouterBuilderDiscoverExt, module_router, tower::TowerService};
 
-use crate::{domain::service::Service, ledger::Ledger};
+use crate::{domain::service::{self, Service}, ledger::Ledger};
 mod domain;
 mod ledger;
 mod routes;
@@ -9,8 +11,9 @@ mod store;
 
 #[tokio::main]
 async fn main() {
-    let service = Service::new();
-    let topcoat_router = module_router!().discover().build();
+    let service = Service::new().unwrap();
+    let service = Arc::new(service);
+    let topcoat_router = module_router!().discover().with(service).build();
     let app = Router::new()
         .route("/d/{acc_id}/{amount}", get(deposit))
         .route("/w/{acc_id}/{amount}", get(withdraw))
