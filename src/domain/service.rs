@@ -19,12 +19,12 @@ impl Service {
         self.repo.find_user_by_name(name)
     }
 
-    fn get_user_accounts(&self, id: Ulid) -> Vec<Account> {
+    pub fn get_user_accounts(&self, id: Ulid) -> Vec<Account> {
         todo!()
     }
 
-    fn get_account_by_id(&self, id: Ulid) -> Option<Account> {
-        todo!()
+    pub fn get_account_by_id(&self, id: Ulid) -> Result<Option<Account>, String> {
+        self.repo.find_account_by_id(id)
     }
 
     fn transfer(&self, from_acc: Ulid, to_acc: Ulid) -> Result<(), String> {

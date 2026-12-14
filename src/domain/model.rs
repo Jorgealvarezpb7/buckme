@@ -1,4 +1,8 @@
+use std::{fmt::{self, Display}, str::FromStr};
+
 use ulid::Ulid;
+
+use crate::domain::model::Goal::BuckinBroke;
 
 #[derive(Clone, Debug)]
 pub struct User {
@@ -32,6 +36,35 @@ impl Goal {
             Goal::BuckMePremium => 500_000.,
             Goal::RichAsBuck => 1_000_000.,
             Goal::FinalOffshoreTier => 2_000_000.,
+        }
+    }
+}
+
+impl FromStr for Goal {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "buckin-broke" => Ok(Goal::BuckinBroke),
+            "buck-me-dry" => Ok(Goal::BuckMeDry),
+            "buck-me-gold" => Ok(Goal::BuckMeGold),
+            "buck-me-premium" => Ok(Goal::BuckMePremium),
+            "rich-as-buck" => Ok(Goal::RichAsBuck),
+            "final-offshore-tier" => Ok(Goal::FinalOffshoreTier),
+            _=>Err(String::from("The provided string doesn't match a valid Goal"))
+        }
+    }
+}
+
+impl Display for Goal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Goal::BuckinBroke => write!(f, "buckin-broke"),
+            Goal::BuckMeDry => write!(f, "buck-me-dry"),
+            Goal::BuckMeGold => write!(f, "buck-me-gold"),
+            Goal::BuckMePremium => write!(f, "buck-me-premium"),
+            Goal::RichAsBuck => write!(f, "rich-as-buck"),
+            Goal::FinalOffshoreTier => write!(f, "final-offshore-tier"),
         }
     }
 }

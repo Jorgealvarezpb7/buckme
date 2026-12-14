@@ -1,7 +1,40 @@
+use std::{fmt::{self, Display}, str::FromStr};
+
 use rusqlite::Connection;
 use ulid::Ulid;
 
-use crate::domain::model::User;
+use crate::domain::model::{Account, Goal, User};
+
+pub enum AccountType {
+    Savings,
+    Checking,
+}
+
+impl Display for AccountType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            AccountType::Savings => write!(f, "savings"),
+            AccountType::Checking => write!(f, "checking"),
+        }
+    }
+}
+
+impl FromStr for AccountType {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "savings" => Ok(AccountType::Savings),
+            "checking" => Ok(AccountType::Checking),
+            _=>Err(format!("The provided {s} string doesn't match a valid account type"))
+        }
+    }
+}
+
+pub struct InsertAccountDto {
+    user_id: Ulid,
+    r#type: AccountType,
+}
 
 pub struct Repository {}
 
@@ -26,18 +59,61 @@ impl Repository {
 
     pub fn find_user_by_name(&self, name: &str) -> Result<Option<User>, String> {
         let conn = Self::create_connection()?;
-            conn.query_row(
-                "SELECT id, name FROM users WHERE name = (:name)",
-                &[(":name", name)],
-                |row| {
-                    let id: String = row.get_unwrap(0);
-                    let id = Ulid::from_string(&id).unwrap();
-                    Ok(Some(User {
-                        id,
-                        name: row.get_unwrap(1),
-                    }))
-                },
-            )
-            .map_err(|err| err.to_string())
+        conn.query_row(
+            "SELECT id, name FROM users WHERE name = (:name)",
+            &[(":name", name)],
+            |row| {
+                let id: String = row.get_unwrap(0);
+                let id = Ulid::from_string(&id).unwrap();
+                Ok(Some(User {
+                    id,
+                    name: row.get_unwrap(1),
+                }))
+            },
+        )
+        .map_err(|err| err.to_string())
+    }
+
+    pub fn create_account(&self, dto: InsertAccountDto) -> Result<Account, String> {
+        let conn = Self::create_connection()?;
+        let id = Ulid::generate();
+        let goal = match dto.r#type {
+            AccountType::Savings => Some(Goal::BuckinBroke.to_string()),
+            AccountType::Checking => None,
+        };
+        conn.execute(
+            "INSERT INTO accounts (id, goal, user_id, type) VALUES (:id, :goal, :user_id, :type)",
+            &[
+                (":id", Some(id.to_string())),
+                (":goal", goal),
+                (":user_id", Some(dto.user_id.to_string())),
+                (":type", Some(dto.r#type.to_string())),
+            ],
+        )
+        .map_err(|err| err.to_string())?;
+        Ok(self.find_account_by_id(id)?.unwrap())
+    }
+
+    pub fn find_account_by_id(&self, id: Ulid) -> Result<Option<Account>, String> {
+        let conn = Self::create_connection()?;
+        conn.query_row(
+            "SELECT id, balance, goal, type FROM accounts WHERE id = (:id)",
+            &[(":id", id.to_string())],
+            |row| {
+                let id: String = row.get_unwrap(0);
+                let id = Ulid::from_string(&id).unwrap();
+                let balance:f64 = row.get_unwrap(1);
+                let goal: String = row.get_unwrap(2);
+                let goal = Goal::from_str(&goal).unwrap();
+                let r#type: String = row.get_unwrap(3);
+                let r#type = AccountType::from_str(&r#type).unwrap();
+                let account = match r#type {
+                    AccountType::Savings => Account::Savings { id, balance, goal },
+                    AccountType::Checking => Account::Checking { id, balance },
+                };
+                Ok(Some(account))
+            },
+        )
+        .map_err(|err| err.to_string())
     }
 }
