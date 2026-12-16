@@ -19,8 +19,12 @@ impl Service {
         self.repo.find_user_by_name(name)
     }
 
-    pub fn get_user_accounts(&self, id: Ulid) -> Vec<Account> {
-        todo!()
+    pub fn get_user_accounts(&self, user_id: Ulid) -> Result<Vec<Account>, String> {
+        let accounts = self.repo.find_accounts_by_user_id(user_id)?;
+        if accounts.is_empty() {
+            return Err(String::from("User has no accounts"));
+        }
+        Ok(accounts)
     }
 
     pub fn get_account_by_id(&self, id: Ulid) -> Result<Option<Account>, String> {

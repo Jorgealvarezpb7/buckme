@@ -1,4 +1,7 @@
-use std::{fmt::{self, Display}, str::FromStr};
+use std::{
+    fmt::{self, Display},
+    str::FromStr,
+};
 
 use rusqlite::Connection;
 use ulid::Ulid;
@@ -26,7 +29,9 @@ impl FromStr for AccountType {
         match s {
             "savings" => Ok(AccountType::Savings),
             "checking" => Ok(AccountType::Checking),
-            _=>Err(format!("The provided {s} string doesn't match a valid account type"))
+            _ => Err(format!(
+                "The provided {s} string doesn't match a valid account type"
+            )),
         }
     }
 }
@@ -102,7 +107,7 @@ impl Repository {
             |row| {
                 let id: String = row.get_unwrap(0);
                 let id = Ulid::from_string(&id).unwrap();
-                let balance:f64 = row.get_unwrap(1);
+                let balance: f64 = row.get_unwrap(1);
                 let goal: String = row.get_unwrap(2);
                 let goal = Goal::from_str(&goal).unwrap();
                 let r#type: String = row.get_unwrap(3);
@@ -115,5 +120,34 @@ impl Repository {
             },
         )
         .map_err(|err| err.to_string())
+    }
+
+    pub fn find_accounts_by_user_id(&self, user_id: Ulid) -> Result<Vec<Account>, String> {
+        let conn = Self::create_connection()?;
+        let mut stmt = conn
+            .prepare("SELECT id, balance, goal, type FROM accounts WHERE user_id = (:user_id)")
+            .map_err(|err| err.to_string())?;
+        let rows = stmt
+            .query_map(&[(":user_id", user_id.to_string())], |row| {
+                let id: String = row.get(0)?;
+                let id = Ulid::from_string(&id).unwrap();
+                let balance: f64 = row.get(1)?;
+                let goal: Option<String> = row.get(2)?;
+                let r#type: String = row.get(3)?;
+                let r#type = AccountType::from_str(&r#type).unwrap();
+                let account = match r#type {
+                    AccountType::Savings => {
+                        let goal = goal.unwrap();
+                        let goal = Goal::from_str(&goal).unwrap();
+                        Account::Savings { id, balance, goal }
+                    }
+                    AccountType::Checking => Account::Checking { id, balance },
+                };
+                Ok(account)
+            })
+            .map_err(|err| err.to_string())?;
+
+        rows.collect::<Result<Vec<Account>, _>>()
+            .map_err(|err| err.to_string())
     }
 }
