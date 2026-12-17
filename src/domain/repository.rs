@@ -3,7 +3,7 @@ use std::{
     str::FromStr,
 };
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension, named_params};
 use ulid::Ulid;
 
 use crate::domain::model::{Account, Goal, User};
@@ -105,20 +105,24 @@ impl Repository {
             "SELECT id, balance, goal, type FROM accounts WHERE id = (:id)",
             &[(":id", id.to_string())],
             |row| {
-                let id: String = row.get_unwrap(0);
+                let id: String = row.get(0)?;
                 let id = Ulid::from_string(&id).unwrap();
-                let balance: f64 = row.get_unwrap(1);
-                let goal: String = row.get_unwrap(2);
-                let goal = Goal::from_str(&goal).unwrap();
-                let r#type: String = row.get_unwrap(3);
+                let balance: f64 = row.get(1)?;
+                let goal: Option<String> = row.get(2)?;
+                let r#type: String = row.get(3)?;
                 let r#type = AccountType::from_str(&r#type).unwrap();
                 let account = match r#type {
-                    AccountType::Savings => Account::Savings { id, balance, goal },
+                    AccountType::Savings => {
+                        let goal = goal.unwrap();
+                        let goal = Goal::from_str(&goal).unwrap();
+                        Account::Savings { id, balance, goal }
+                    }
                     AccountType::Checking => Account::Checking { id, balance },
                 };
-                Ok(Some(account))
+                Ok(account)
             },
         )
+        .optional()
         .map_err(|err| err.to_string())
     }
 
@@ -149,5 +153,34 @@ impl Repository {
 
         rows.collect::<Result<Vec<Account>, _>>()
             .map_err(|err| err.to_string())
+    }
+
+    pub fn update_balances(&self, from_acc: Ulid, to_acc: Ulid, amount: f64) -> Result<(), String> {
+        let mut conn = Self::create_connection()?;
+        let tx = conn.transaction().map_err(|err| err.to_string())?;
+        let rows_updated = tx.execute("UPDATE accounts SET balance = balance -:amount WHERE id = :id AND balance >= :amount",
+            named_params! {":amount": amount, ":id": from_acc.to_string()})
+        .map_err(|err| err.to_string())?;
+        if rows_updated != 1 {
+            tx.rollback().map_err(|err| err.to_string())?;
+            return Err(format!(
+                "The balance in the account {from_acc} is insufficient to make the transfer"
+            ));
+        }
+
+        let rows_updated = tx
+            .execute(
+                "UPDATE accounts SET balance = balance + :amount WHERE id = :id",
+                named_params! {":amount": amount, ":id": to_acc.to_string()},
+            )
+            .map_err(|err| err.to_string())?;
+        if rows_updated != 1 {
+            tx.rollback().map_err(|err| err.to_string())?;
+            return Err(format!(
+                "The balance in the account {to_acc} was not updated"
+            ));
+        }
+        tx.commit().map_err(|err| err.to_string())?;
+        Ok(())
     }
 }

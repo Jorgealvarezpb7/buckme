@@ -1,4 +1,7 @@
-use std::{fmt::{self, Display}, str::FromStr};
+use std::{
+    fmt::{self, Display},
+    str::FromStr,
+};
 
 use ulid::Ulid;
 
@@ -15,6 +18,20 @@ pub struct User {
 pub enum Account {
     Savings { id: Ulid, balance: f64, goal: Goal },
     Checking { id: Ulid, balance: f64 },
+}
+impl Account {
+    pub fn balance(&self) -> f64 {
+        match self {
+            Account::Savings { balance, .. } |  Account::Checking { balance, .. } => *balance,
+        }
+    }
+
+    pub fn is_checking(&self) -> bool {
+        match self {
+            Account::Savings { .. } => false,
+            Account::Checking { .. } => true,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -51,7 +68,9 @@ impl FromStr for Goal {
             "buck-me-premium" => Ok(Goal::BuckMePremium),
             "rich-as-buck" => Ok(Goal::RichAsBuck),
             "final-offshore-tier" => Ok(Goal::FinalOffshoreTier),
-            _=>Err(String::from("The provided string doesn't match a valid Goal"))
+            _ => Err(String::from(
+                "The provided string doesn't match a valid Goal",
+            )),
         }
     }
 }
