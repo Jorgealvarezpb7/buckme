@@ -18,7 +18,6 @@ async fn home(cx: &Cx) -> Result<impl View> {
     let account_id = Ulid::from_string("01M9KD2NVPCGEP4140ZS9F74S4").unwrap();
     let account = service.get_account_by_id(account_id).unwrap().unwrap();
     let user_accounts = service.get_user_accounts(user.id).unwrap();
-    
 
     Ok(view! {
         <!DOCTYPE html>

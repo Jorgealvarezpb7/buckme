@@ -5,8 +5,6 @@ use std::{
 
 use ulid::Ulid;
 
-use crate::domain::model::Goal::BuckinBroke;
-
 #[derive(Clone, Debug)]
 pub struct User {
     pub id: Ulid,
@@ -22,7 +20,7 @@ pub enum Account {
 impl Account {
     pub fn balance(&self) -> f64 {
         match self {
-            Account::Savings { balance, .. } |  Account::Checking { balance, .. } => *balance,
+            Account::Savings { balance, .. } | Account::Checking { balance, .. } => *balance,
         }
     }
 
@@ -34,7 +32,7 @@ impl Account {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Copy)]
 pub enum Goal {
     BuckinBroke,
     BuckMeDry,
@@ -54,6 +52,10 @@ impl Goal {
             Goal::RichAsBuck => 1_000_000.,
             Goal::FinalOffshoreTier => 2_000_000.,
         }
+    }
+
+    pub fn remaining(&self, balance: f64) -> f64 {
+        (self.savings_goal() - balance).max(0.0)
     }
 }
 
