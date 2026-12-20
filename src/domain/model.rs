@@ -6,6 +6,8 @@ use std::{
 use chrono::{DateTime, Utc};
 use ulid::Ulid;
 
+use crate::routes::savings::savings;
+
 #[derive(Clone, Debug)]
 pub struct User {
     pub id: Ulid,
@@ -19,15 +21,14 @@ pub enum Account {
 }
 
 #[derive(Clone, Debug)]
- pub struct Transaction {
-     id: Ulid,
-     amount: f64, 
-     description: Option<String>,
-     to_acc: Ulid, 
-     from_acc: Ulid, 
-     effective_at: DateTime<Utc>,
- }
-
+pub struct Transaction {
+    id: Ulid,
+    amount: f64,
+    description: Option<String>,
+    to_acc: Ulid,
+    from_acc: Ulid,
+    effective_at: DateTime<Utc>,
+}
 
 impl Account {
     pub fn balance(&self) -> f64 {
@@ -63,6 +64,17 @@ impl Goal {
             Goal::BuckMePremium => 500_000.,
             Goal::RichAsBuck => 1_000_000.,
             Goal::FinalOffshoreTier => 2_000_000.,
+        }
+    }
+
+    pub fn from_balance(balance: f64) -> Goal {
+        match balance {
+            0. ..=5_000. => Goal::BuckinBroke,
+            5_000. ..=10_000. => Goal::BuckMeDry,
+            10_000. ..=100_000. => Goal::BuckMeGold,
+            500_000. ..=1_000_000. => Goal::BuckMePremium,
+            1_000_000. ..=2_000_000. => Goal::RichAsBuck,
+            _ => Goal::FinalOffshoreTier,
         }
     }
 

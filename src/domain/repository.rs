@@ -90,15 +90,11 @@ impl Repository {
     pub fn create_account(&self, dto: InsertAccountDto) -> Result<Account, String> {
         let conn = Self::create_connection()?;
         let id = Ulid::generate();
-        let goal = match dto.r#type {
-            AccountType::Savings => Some(Goal::BuckinBroke.to_string()),
-            AccountType::Checking => None,
-        };
+
         conn.execute(
-            "INSERT INTO accounts (id, goal, user_id, type) VALUES (:id, :goal, :user_id, :type)",
+            "INSERT INTO accounts (id, user_id, type) VALUES (:id, :user_id, :type)",
             &[
                 (":id", Some(id.to_string())),
-                (":goal", goal),
                 (":user_id", Some(dto.user_id.to_string())),
                 (":type", Some(dto.r#type.to_string())),
             ],
@@ -110,19 +106,17 @@ impl Repository {
     pub fn find_account_by_id(&self, id: Ulid) -> Result<Option<Account>, String> {
         let conn = Self::create_connection()?;
         conn.query_row(
-            "SELECT id, balance, goal, type FROM accounts WHERE id = (:id)",
+            "SELECT id, balance, type FROM accounts WHERE id = (:id)",
             &[(":id", id.to_string())],
             |row| {
                 let id: String = row.get(0)?;
                 let id = Ulid::from_string(&id).unwrap();
                 let balance: f64 = row.get(1)?;
-                let goal: Option<String> = row.get(2)?;
-                let r#type: String = row.get(3)?;
+                let r#type: String = row.get(2)?;
                 let r#type = AccountType::from_str(&r#type).unwrap();
                 let account = match r#type {
                     AccountType::Savings => {
-                        let goal = goal.unwrap();
-                        let goal = Goal::from_str(&goal).unwrap();
+                        let goal = Goal::from_balance(balance);
                         Account::Savings { id, balance, goal }
                     }
                     AccountType::Checking => Account::Checking { id, balance },
@@ -137,20 +131,18 @@ impl Repository {
     pub fn find_accounts_by_user_id(&self, user_id: Ulid) -> Result<Vec<Account>, String> {
         let conn = Self::create_connection()?;
         let mut stmt = conn
-            .prepare("SELECT id, balance, goal, type FROM accounts WHERE user_id = (:user_id)")
+            .prepare("SELECT id, balance, type FROM accounts WHERE user_id = (:user_id)")
             .map_err(|err| err.to_string())?;
         let rows = stmt
             .query_map(&[(":user_id", user_id.to_string())], |row| {
                 let id: String = row.get(0)?;
                 let id = Ulid::from_string(&id).unwrap();
                 let balance: f64 = row.get(1)?;
-                let goal: Option<String> = row.get(2)?;
-                let r#type: String = row.get(3)?;
+                let r#type: String = row.get(2)?;
                 let r#type = AccountType::from_str(&r#type).unwrap();
                 let account = match r#type {
                     AccountType::Savings => {
-                        let goal = goal.unwrap();
-                        let goal = Goal::from_str(&goal).unwrap();
+                        let goal = Goal::from_balance(balance);
                         Account::Savings { id, balance, goal }
                     }
                     AccountType::Checking => Account::Checking { id, balance },
