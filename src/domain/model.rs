@@ -3,13 +3,13 @@ use std::{
     str::FromStr,
 };
 
+use chrono::{DateTime, Utc};
 use ulid::Ulid;
 
 #[derive(Clone, Debug)]
 pub struct User {
     pub id: Ulid,
     pub name: String,
-    // accounts: Vec<Account>,
 }
 
 #[derive(Clone, Debug)]
@@ -17,6 +17,18 @@ pub enum Account {
     Savings { id: Ulid, balance: f64, goal: Goal },
     Checking { id: Ulid, balance: f64 },
 }
+
+#[derive(Clone, Debug)]
+ pub struct Transaction {
+     id: Ulid,
+     amount: f64, 
+     description: Option<String>,
+     to_acc: Ulid, 
+     from_acc: Ulid, 
+     effective_at: DateTime<Utc>,
+ }
+
+
 impl Account {
     pub fn balance(&self) -> f64 {
         match self {

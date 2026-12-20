@@ -12,6 +12,17 @@ CREATE TABLE IF NOT EXISTS accounts (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 
+CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT NOT NULL PRIMARY KEY,
+    amount REAl NOT NULL,
+    description TEXT,
+    effective_at INTEGER NOT NULL,
+    sender_acc_id TEXT NOT NULL,
+    recipient_acc_id TEXT NOT NULL,
+    FOREIGN KEY(sender_acc_id) REFERENCES accounts(id),
+    FOREIGN KEY(recipient_acc_id) REFERENCES accounts(id)
+);
+
 INSERT OR IGNORE INTO users (id, name) VALUES
     ('01JEQ8K2V3M4N5P6Q7R8S9T0VW', 'Jason Duval'),
     ('01JEQ8K2V3X7Y8Z9A0B1C2D3E4', 'Lucia Caminos');

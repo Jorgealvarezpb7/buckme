@@ -3,7 +3,8 @@ use std::{
     str::FromStr,
 };
 
-use rusqlite::{Connection, OptionalExtension, named_params};
+use chrono::Utc;
+use rusqlite::{Connection, OptionalExtension, Transaction, named_params};
 use ulid::Ulid;
 
 use crate::domain::model::{Account, Goal, User};
@@ -39,6 +40,13 @@ impl FromStr for AccountType {
 pub struct InsertAccountDto {
     user_id: Ulid,
     r#type: AccountType,
+}
+
+pub struct InsertTransactionDto {
+    amount: f64,
+    description: Option<String>,
+    sender_acc_id: Ulid,
+    recipient_acc_id: Ulid,
 }
 
 pub struct Repository {}
@@ -180,7 +188,34 @@ impl Repository {
                 "The balance in the account {to_acc} was not updated"
             ));
         }
+        Self::insert_transaction(
+            &tx,
+            InsertTransactionDto {
+                amount,
+                description: None,
+                sender_acc_id: from_acc,
+                recipient_acc_id: to_acc,
+            },
+        )?;
         tx.commit().map_err(|err| err.to_string())?;
         Ok(())
+    }
+
+    fn insert_transaction(tx: &Transaction, dto: InsertTransactionDto) -> Result<Ulid, String> {
+        let id = Ulid::generate();
+        tx.execute(
+            "INSERT INTO transactions (id, amount, description, effective_at, sender_acc_id, recipient_acc_id)
+            VALUES (:id, :amount, :description, :effective_at, :sender_acc_id, :recipient_acc_id)",
+            named_params! {
+                ":id": id.to_string(),
+                ":amount": dto.amount,
+                ":description": dto.description,
+                ":effective_at": Utc::now().timestamp(),
+                ":sender_acc_id": dto.sender_acc_id.to_string(),
+                ":recipient_acc_id": dto.recipient_acc_id.to_string(),
+            },
+        )
+        .map_err(|err| err.to_string())?;
+        Ok(id)
     }
 }

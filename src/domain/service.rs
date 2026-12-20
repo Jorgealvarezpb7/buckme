@@ -62,7 +62,7 @@ impl Service {
         }
 
         Err(String::from(
-            "The sender does not hace suffiecient funds to make the transfer",
+            "The sender does not have suffiecient funds to make the transfer",
         ))
     }
 }
