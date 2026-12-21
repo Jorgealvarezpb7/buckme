@@ -64,6 +64,14 @@ impl Repository {
         Ok(repo)
     }
 
+    pub async fn new_in_memory() -> Result<Self, String> {
+        let conn = Connection::open_in_memory().map_err(|err| err.to_string())?;
+        let conn = Arc::new(Mutex::new(conn));
+        let repo = Self { conn };
+        repo.run_migrations().await?;
+        Ok(repo)
+    }
+
     fn create_connection() -> Result<Connection, String> {
         let path = "./buckme.sqlite3";
         let conn = Connection::open(path).map_err(|err| err.to_string())?;

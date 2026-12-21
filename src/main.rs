@@ -6,7 +6,10 @@ use topcoat::{
     router::{RouterBuilderDiscoverExt, module_router, tower::TowerService},
 };
 
-use crate::{domain::service::Service, ledger::Ledger};
+use crate::{
+    domain::{repository::Repository, service::Service},
+    ledger::Ledger,
+};
 mod domain;
 mod ledger;
 mod routes;
@@ -15,7 +18,8 @@ mod ui;
 
 #[tokio::main]
 async fn main() {
-    let service = Service::new().await.unwrap();
+    let repo = Repository::new().await.unwrap();
+    let service = Service::new(repo).unwrap();
     let service = Arc::new(service);
     let topcoat_router = module_router!()
         .discover()

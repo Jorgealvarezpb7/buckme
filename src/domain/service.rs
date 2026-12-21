@@ -10,8 +10,7 @@ pub struct Service {
 }
 
 impl Service {
-    pub async fn new() -> Result<Self, String> {
-        let repo = Repository::new().await?;
+    pub fn new(repo: Repository) -> Result<Self, String> {
         Ok(Self { repo })
     }
 
