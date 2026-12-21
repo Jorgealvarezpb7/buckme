@@ -1,10 +1,12 @@
 use std::{
     fmt::{self, Display},
     str::FromStr,
+    sync::Arc,
 };
 
 use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, Transaction, named_params};
+use tokio::sync::Mutex;
 use ulid::Ulid;
 
 use crate::domain::model::{Account, Goal, User};
@@ -49,13 +51,17 @@ pub struct InsertTransactionDto {
     recipient_acc_id: Ulid,
 }
 
-pub struct Repository {}
+pub struct Repository {
+    conn: Arc<Mutex<Connection>>,
+}
 
 impl Repository {
-    pub fn new() -> Result<Self, String> {
+    pub async fn new() -> Result<Self, String> {
         let conn = Self::create_connection()?;
-        Self::run_migrations(&conn)?;
-        Ok(Self {})
+        let conn = Arc::new(Mutex::new(conn));
+        let repo = Self { conn };
+        repo.run_migrations().await?;
+        Ok(repo)
     }
 
     fn create_connection() -> Result<Connection, String> {
@@ -64,14 +70,15 @@ impl Repository {
         Ok(conn)
     }
 
-    fn run_migrations(conn: &Connection) -> Result<(), String> {
+    async fn run_migrations(&self) -> Result<(), String> {
         let query = include_str!("../../sql/migrations.sql");
+        let conn = self.conn.lock().await;
         conn.execute_batch(query).map_err(|err| err.to_string())?;
         Ok(())
     }
 
-    pub fn find_user_by_name(&self, name: &str) -> Result<Option<User>, String> {
-        let conn = Self::create_connection()?;
+    pub async fn find_user_by_name(&self, name: &str) -> Result<Option<User>, String> {
+        let conn = self.conn.lock().await;
         conn.query_row(
             "SELECT id, name FROM users WHERE name = (:name)",
             &[(":name", name)],
@@ -87,8 +94,8 @@ impl Repository {
         .map_err(|err| err.to_string())
     }
 
-    pub fn create_account(&self, dto: InsertAccountDto) -> Result<Account, String> {
-        let conn = Self::create_connection()?;
+    pub async fn create_account(&self, dto: InsertAccountDto) -> Result<Account, String> {
+        let conn = self.conn.lock().await;
         let id = Ulid::generate();
 
         conn.execute(
@@ -100,11 +107,11 @@ impl Repository {
             ],
         )
         .map_err(|err| err.to_string())?;
-        Ok(self.find_account_by_id(id)?.unwrap())
+        Ok(self.find_account_by_id(id).await?.unwrap())
     }
 
-    pub fn find_account_by_id(&self, id: Ulid) -> Result<Option<Account>, String> {
-        let conn = Self::create_connection()?;
+    pub async fn find_account_by_id(&self, id: Ulid) -> Result<Option<Account>, String> {
+        let conn = self.conn.lock().await;
         conn.query_row(
             "SELECT id, balance, type FROM accounts WHERE id = (:id)",
             &[(":id", id.to_string())],
@@ -128,8 +135,8 @@ impl Repository {
         .map_err(|err| err.to_string())
     }
 
-    pub fn find_accounts_by_user_id(&self, user_id: Ulid) -> Result<Vec<Account>, String> {
-        let conn = Self::create_connection()?;
+    pub async fn find_accounts_by_user_id(&self, user_id: Ulid) -> Result<Vec<Account>, String> {
+        let conn = self.conn.lock().await;
         let mut stmt = conn
             .prepare("SELECT id, balance, type FROM accounts WHERE user_id = (:user_id)")
             .map_err(|err| err.to_string())?;
@@ -155,8 +162,43 @@ impl Repository {
             .map_err(|err| err.to_string())
     }
 
-    pub fn update_balances(&self, from_acc: Ulid, to_acc: Ulid, amount: f64) -> Result<(), String> {
-        let mut conn = Self::create_connection()?;
+    pub async fn find_siblings_accounts(&self, account_id: Ulid) -> Result<Vec<Account>, String> {
+        let conn = self.conn.lock().await;
+        let mut stmt = conn
+            .prepare(
+                "SELECT id, balance, type FROM accounts WHERE user_id =
+                (SELECT user_id FROM accounts WHERE id = :id)",
+            )
+            .map_err(|err| err.to_string())?;
+        let rows = stmt
+            .query_map(&[(":id", account_id.to_string())], |row| {
+                let id: String = row.get(0)?;
+                let id = Ulid::from_string(&id).unwrap();
+                let balance: f64 = row.get(1)?;
+                let r#type: String = row.get(2)?;
+                let r#type = AccountType::from_str(&r#type).unwrap();
+                let account = match r#type {
+                    AccountType::Savings => {
+                        let goal = Goal::from_balance(balance);
+                        Account::Savings { id, balance, goal }
+                    }
+                    AccountType::Checking => Account::Checking { id, balance },
+                };
+                Ok(account)
+            })
+            .map_err(|err| err.to_string())?;
+
+        rows.collect::<Result<Vec<Account>, _>>()
+            .map_err(|err| err.to_string())
+    }
+
+    pub async fn update_balances(
+        &self,
+        from_acc: Ulid,
+        to_acc: Ulid,
+        amount: f64,
+    ) -> Result<(), String> {
+        let mut conn = self.conn.lock().await;
         let tx = conn.transaction().map_err(|err| err.to_string())?;
         let rows_updated = tx.execute("UPDATE accounts SET balance = balance -:amount WHERE id = :id AND balance >= :amount",
             named_params! {":amount": amount, ":id": from_acc.to_string()})

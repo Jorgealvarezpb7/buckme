@@ -15,7 +15,7 @@ mod ui;
 
 #[tokio::main]
 async fn main() {
-    let service = Service::new().unwrap();
+    let service = Service::new().await.unwrap();
     let service = Arc::new(service);
     let topcoat_router = module_router!()
         .discover()

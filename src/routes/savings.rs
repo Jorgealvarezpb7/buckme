@@ -5,7 +5,7 @@ use topcoat::{
     context::{Cx, context},
     router::{
         error::{self, RouterErrorExt},
-        page, path_param,
+        href, page, path_param,
     },
     tailwind,
     view::{View, view},
@@ -14,6 +14,7 @@ use ulid::Ulid;
 
 use crate::{
     domain::{model::Account, service::Service},
+    routes::buck_yourself,
     ui::components::savings_account_card,
 };
 
@@ -25,6 +26,7 @@ pub async fn savings(cx: &Cx) -> Result<impl View> {
 
     let account = service
         .get_account_by_id(id)
+        .await
         .map_err(std::io::Error::other)?
         .ok_or_not_found()?;
 
@@ -41,6 +43,12 @@ pub async fn savings(cx: &Cx) -> Result<impl View> {
             <body class="min-h-screen bg-gray-100">
                 <main class="mx-auto flex max-w-md flex-col gap-4 p-4">
                     savings_account_card(balance: &balance, goal: &goal)
+
+                    <nav class= "actions">
+                        <a class="block rounded-lg bg-violet-700 py-3 text-center font-semibold text-white" href=(href!(buck_yourself::buck_yourself, buck_yourself::id: id))>
+                            "Buck Yourself"
+                        </a>
+                     </nav>
                 </main>
             </body>
         </html>

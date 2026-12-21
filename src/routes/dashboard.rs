@@ -19,12 +19,14 @@ async fn dashboard(cx: &Cx) -> Result<impl View> {
     let service = context::<Arc<Service>>(cx);
     let Some(user) = service
         .login("Jason Duval")
+        .await
         .map_err(std::io::Error::other)?
     else {
         return Err(std::io::Error::other("User not found").into());
     };
     let accounts = service
         .get_user_accounts(user.id)
+        .await
         .map_err(std::io::Error::other)?;
 
     Ok(view! {

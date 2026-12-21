@@ -14,7 +14,7 @@ use crate::domain::service::Service;
 #[page("/")]
 async fn home(cx: &Cx) -> Result<impl View> {
     let service = context::<Arc<Service>>(cx);
-    let user = service.login("Jason Duval").unwrap().unwrap();
+    let user = service.login("Jason Duval").await.unwrap().unwrap();
     let id = user.id.to_string();
 
     // let account_id = Ulid::from_string("01M9KD2NVPCGEP4140ZS9F74S4").unwrap();
@@ -22,8 +22,8 @@ async fn home(cx: &Cx) -> Result<impl View> {
     // let user_accounts = service.get_user_accounts(user.id).unwrap();
     let sender_id = Ulid::from_string("01M9KD2FRDZZTMXN13F63AHHZR").unwrap();
     let recipient_id = Ulid::from_string("01M9KD2WK9J2EWPCRW8H8PE2PK").unwrap();
-    let transfer = service.transfer(sender_id, recipient_id, 50.0);
-    let accounts_after = service.get_user_accounts(user.id).unwrap();
+    let transfer = service.transfer(sender_id, recipient_id, 50.0).await;
+    let accounts_after = service.get_user_accounts(user.id).await.unwrap();
 
     Ok(view! {
         <!DOCTYPE html>

@@ -6,8 +6,6 @@ use std::{
 use chrono::{DateTime, Utc};
 use ulid::Ulid;
 
-use crate::routes::savings::savings;
-
 #[derive(Clone, Debug)]
 pub struct User {
     pub id: Ulid,
