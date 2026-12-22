@@ -40,8 +40,8 @@ impl FromStr for AccountType {
 }
 
 pub struct InsertAccountDto {
-    user_id: Ulid,
-    r#type: AccountType,
+    pub user_id: Ulid,
+    pub r#type: AccountType,
 }
 
 pub struct InsertTransactionDto {
@@ -259,5 +259,22 @@ impl Repository {
         )
         .map_err(|err| err.to_string())?;
         Ok(id)
+    }
+
+    pub async fn deposit_into_account(&self, account_id: Ulid, amount: f64) -> Result<(), String> {
+        let conn = self.conn.lock().await;
+        let row_updated = conn
+            .execute(
+                "UPDATE accounts SET balance = balance + :amount WHERE id = :account_id",
+                named_params! {":amount": amount, ":account_id": account_id.to_string()},
+            )
+            .map_err(|err| err.to_string())?;
+
+        if row_updated != 1 {
+            return Err(format!(
+                "The balance in the account {account_id} was not updated. Deposit failed"
+            ));
+        }
+        Ok(())
     }
 }

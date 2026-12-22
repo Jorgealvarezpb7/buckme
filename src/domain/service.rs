@@ -68,4 +68,17 @@ impl Service {
             "The sender does not have suffiecient funds to make the transfer",
         ))
     }
+
+    pub async fn deposit(&self, account_id: Ulid, amount: f64) -> Result<(), String> {
+
+        if amount <= 0.50 {
+            return Err(String::from("The amount must be higher than 0.50"));
+        }
+
+        if self.get_account_by_id(account_id).await?.is_none() {
+            return Err(String::from("The account doesn't exist"));
+        };
+        
+        self.repo.deposit_into_account(account_id, amount).await
+    }
 }
